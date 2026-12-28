@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Бип и Нова</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="badge" id="shipBtn" title="Корабль">🛸 <span id="starCount">0</span></div>
+    <div class="badge" id="levelBadge">Искра ✨</div>
+    <div class="badge battery-badge" id="batteryBadge">🔋 <span id="batteryPercent">100</span>%</div>
+    <div id="settingsBtn" title="Настройки">⚙️</div>
+  </div>
+
+  <div class="hero-wrap">
+    <div class="nova" id="nova" title="Нова">☄️</div>
+    <div class="robot-screen" id="robotScreen">
+      <div class="cheek left"></div>
+      <div class="eye" id="eyeLeft"></div>
+      <div class="eye" id="eyeRight"></div>
+      <div class="cheek right"></div>
+    </div>
+  </div>
+
+  <div class="dialog-bubble" id="robotText">Привет! Я Бип, это Нова — комета-щенок. Можно просто поболтать или полететь чинить корабль.</div>
+  <div id="gameArea"></div>
+
+  <div class="btn-grid">
+    <button class="main-btn btn-adventure" id="adventureBtn">🚀 Полетели</button>
+    <button class="main-btn btn-mic" id="talkBtn">🎤 Поболтать</button>
+  </div>
+
+  <div id="sleepOverlay" class="sleep-overlay" hidden>
+    <div class="sleep-card">
+      <div class="sleep-face">😴✨</div>
+      <p id="sleepText">Бип свернулся клубком. Искра копится…</p>
+      <p id="sleepTimer">10:00</p>
+      <p class="sleep-hint">Можно потянуться, попить воды или просто подождать. Сам проснётся.</p>
+    </div>
+  </div>
+
+  <script src="app.js?v=1"></script>
+</body>
+</html>
