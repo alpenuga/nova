@@ -332,13 +332,19 @@ function openParentSettings() {
 
 function speakRobot(text, onEnd) {
     const bubble = document.querySelector('.dialog-bubble');
-    if (bubble) bubble.innerText = text;
+    let clean = String(text || '')
+        .replace(/\*[^*]+\*/g, '')
+        .replace(/[_#`]+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (clean) clean = clean.charAt(0).toUpperCase() + clean.slice(1);
+    if (bubble) bubble.innerText = clean || '…';
     if (!('speechSynthesis' in window)) {
         if (onEnd) onEnd();
         return;
     }
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text.replace(/[*#_~]/g, ''));
+    const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = 'ru-RU';
     utter.rate = 1.02;
     utter.pitch = 1.35;
@@ -380,6 +386,9 @@ ${holidayInstruction}
 8) Плохие слова = ржавый вирус: комедия, чихание Новы, не стыд и не мораль.
 9) Не обещай то, чего нет в игре. Не проси взрослых. Не читай списки правил.
 10) Иногда Бип чего-то не знает и просит научить — это хорошо.
+11) Никаких звёздочек, markdown и сценических ремарок. Не пиши *виляет хвостом*, **жирный**, списки. Только обычные короткие предложения, как вслух ребёнку.
+12) Не повторяй шутку про печеньку/гайку, если только что её говорил.
+13) Ответ всегда с заглавной буквы, законченная мысль, не обрывок.
 `;
 }
 
