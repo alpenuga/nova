@@ -766,6 +766,29 @@ document.addEventListener('click', (e) => {
 window.addEventListener('DOMContentLoaded', () => {
     updateUI();
     setupParentLock();
+
+    // iPhone: нет распознавания речи — показываем поле «напиши»
+    const SpeechOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    const textTalk = $('textTalk');
+    if (textTalk && !SpeechOk) textTalk.hidden = false;
+
+    const sendText = () => {
+        const input = $('talkInput');
+        if (!input) return;
+        const t = (input.value || '').trim();
+        if (!t) return;
+        input.value = '';
+        handleChildSpeech(t);
+    };
+    const talkSend = $('talkSend');
+    if (talkSend) talkSend.onclick = sendText;
+    const talkInput = $('talkInput');
+    if (talkInput) {
+        talkInput.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') sendText();
+        });
+    }
+
     checkSleepOnLoad();
     checkHolidays();
     setInterval(drainBattery, 60000);
