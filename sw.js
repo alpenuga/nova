@@ -2,8 +2,8 @@ const CACHE_NAME = 'bip-nova-v1';
 const PRECACHE = [
   './',
   './index.html',
-  './style.css?v=6',
-  './app.js?v=12',
+  './style.css',
+  './app.js',
   './manifest.json',
   './icon.svg',
   './icon-180.png',
