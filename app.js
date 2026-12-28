@@ -427,7 +427,7 @@ async function callGeminiApi(promptText, apiKey, mode) {
             if (!candidates.includes(m)) candidates.push(m);
         }
     }
-    ['gemini-flash-latest', 'gemini-2.0-flash', 'gemini-flash-lite-latest', 'gemini-1.5-flash'].forEach((m) => {
+    ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-1.5-flash'].forEach((m) => {
         if (!candidates.includes(m)) candidates.push(m);
     });
     let lastError = '';
