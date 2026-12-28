@@ -205,3 +205,16 @@ body {
   font-size: 42px; color: #38bdf8; margin: 8px 0; letter-spacing: 2px;
 }
 .sleep-hint { color: #94a3b8; font-size: 14px; max-width: 260px; margin: 0 auto; }
+.text-talk {
+  width: 100%; max-width: 380px;
+  display: flex; gap: 8px; align-items: center;
+  margin-bottom: 8px;
+}
+.text-talk[hidden] { display: none !important; }
+#talkInput {
+  flex: 1; min-width: 0;
+  padding: 12px 14px; border-radius: 16px;
+  border: 1px solid #334155; background: #1e293b; color: #fff;
+  font-size: 16px; /* 16px — чтобы iPhone не зумил */
+}
+#talkSend { flex-shrink: 0; padding: 12px 16px; }
