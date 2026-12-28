@@ -502,8 +502,10 @@ function startListening() {
     const micBtn = $('talkBtn');
     const bubble = document.querySelector('.dialog-bubble');
     if (!SpeechRec) {
-        speakRobot('Микрофон любит браузер Chrome.');
-        return;
+    const box = $('textTalk');
+    if (box) box.hidden = false;
+    speakRobot('На этом телефоне я лучше читаю буквы. Напиши внизу — я отвечу.');
+      return;
     }
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (recognition) try { recognition.abort(); } catch (e) {}
