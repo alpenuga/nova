@@ -17,6 +17,7 @@ let isSleeping = false;
 let sleepTick = null;
 let recognition = null;
 let isListening = false;
+let chatHistory = [];
 let audioCtx = null;
 let holdTimer = null;
 
@@ -436,6 +437,7 @@ async function fetchTextOnlyModels(apiKey) {
 async function callGeminiApi(promptText, apiKey, mode) {
     const cleanKey = (apiKey || '').trim().replace(/["'\s]/g, '');
     if (!cleanKey) return { ok: false, error: 'Ключ не введён' };
+    const isTest = promptText.indexOf('Ответь одним словом') === 0;
     const candidates = [];
     if (userState.geminiModel) candidates.push(userState.geminiModel);
     const fetched = await fetchTextOnlyModels(cleanKey);
@@ -444,9 +446,12 @@ async function callGeminiApi(promptText, apiKey, mode) {
             if (!candidates.includes(m)) candidates.push(m);
         }
     }
-    ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-1.5-flash'].forEach((m) => {
+    ['gemini-flash-latest', 'gemini-2.0-flash', 'gemini-flash-lite-latest', 'gemini-1.5-flash'].forEach((m) => {
         if (!candidates.includes(m)) candidates.push(m);
     });
+    const contents = isTest
+        ? [{ role: 'user', parts: [{ text: promptText }] }]
+        : chatHistory.slice(-8).concat([{ role: 'user', parts: [{ text: promptText }] }]);
     let lastError = '';
     for (const model of candidates) {
         try {
@@ -455,11 +460,9 @@ async function callGeminiApi(promptText, apiKey, mode) {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleanKey },
                 body: JSON.stringify({
-                    contents: [{
-                        role: 'user',
-                        parts: [{ text: getSystemPrompt(mode || 'chat') + '\n\nАмир говорит: ' + promptText }]
-                    }],
-                    generationConfig: { temperature: 0.85, maxOutputTokens: 160 }
+                    systemInstruction: { parts: [{ text: getSystemPrompt(mode || 'chat') }] },
+                    contents: contents,
+                    generationConfig: { temperature: 0.7, maxOutputTokens: 220 }
                 })
             });
             const data = await response.json();
@@ -468,6 +471,11 @@ async function callGeminiApi(promptText, apiKey, mode) {
                 if (reply) {
                     userState.geminiModel = model;
                     saveState();
+                    if (!isTest) {
+                        chatHistory.push({ role: 'user', parts: [{ text: promptText }] });
+                        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+                        if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
+                    }
                     return { ok: true, reply, model };
                 }
             } else {
