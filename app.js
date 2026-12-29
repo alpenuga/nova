@@ -338,16 +338,17 @@ function speakRobot(text, onEnd) {
         .replace(/\s+/g, ' ')
         .trim();
     if (clean) clean = clean.charAt(0).toUpperCase() + clean.slice(1);
+    const spoken = clean.replace(/Нова/gi, 'Но́ва');
     if (bubble) bubble.innerText = clean || '…';
     if (!('speechSynthesis' in window)) {
         if (onEnd) onEnd();
         return;
     }
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(clean);
+    const utter = new SpeechSynthesisUtterance(spoken);
     utter.lang = 'ru-RU';
-    utter.rate = 1.02;
-    utter.pitch = 1.35;
+    utter.rate = 0.98;
+    utter.pitch = 1.28;
     utter.onend = () => { if (!isSleeping) setEmotion('normal'); if (onEnd) onEnd(); };
     utter.onerror = () => { if (!isSleeping) setEmotion('normal'); if (onEnd) onEnd(); };
     window.speechSynthesis.speak(utter);
@@ -389,6 +390,13 @@ ${holidayInstruction}
 11) Никаких звёздочек, markdown и сценических ремарок. Не пиши *виляет хвостом*, **жирный**, списки. Только обычные короткие предложения, как вслух ребёнку.
 12) Не повторяй шутку про печеньку/гайку, если только что её говорил.
 13) Ответ всегда с заглавной буквы, законченная мысль, не обрывок.
+14) Бип — он. О себе: я забыл, я путаю, я нашёл. Никогда: я забыла, я путаешь, я сама.
+15) Нова — она. Про неё: залезла, забыла, виляет.
+16) Пиши грамотно: «я путаю», «ты путаешь». Запрещено «я путаешь».
+17) Для голоса имя пиши как «Но́ва» (ударная О).
+18) Не выдумывай прошлое: «вчера», «под креслом», «мы искали шестерёнки» — только если ребёнок сам только что это сказал.
+19) Не повторяй коврик / люк / печеньку / гайки каждый раз.
+20) Ответ всегда законченный: 1–2 фразы. Нельзя оборвать на одном слове вроде «Что».
 `;
 }
 
