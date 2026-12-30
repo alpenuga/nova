@@ -380,31 +380,86 @@ function openParentSettings() {
     modal.classList.add('show');
 }
 
+// =========================================
+// НАСТРОЙКА ГОЛОСА МАЛЬЧИКА
+// =========================================
+let boyVoiceConfig = { voice: null, pitch: 0.92 };
+
+function initVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const update = () => {
+        const voices = window.speechSynthesis.getVoices();
+        const ruVoices = voices.filter(v => v.lang && (v.lang.startsWith('ru') || v.lang.includes('RU')));
+        if (!ruVoices.length) return;
+
+        // Ищем мужской голос (iOS: Yuri, Windows/Android: Pavel, Dmitry, Aleksandr и др.)
+        const maleVoice = ruVoices.find(v => 
+            /male|yuri|dmitry|pavel|александр|дмитрий|юрий|павел|igor|игорь/i.test(v.name)
+        );
+
+        if (maleVoice) {
+            // Мужской голос с питчем 1.22 звучит точь-в-точь как задорный мальчик
+            boyVoiceConfig = { voice: maleVoice, pitch: 1.22 };
+        } else {
+            // Если в системе только женский голос (бывает на Android):
+            // Опускаем pitch ниже 1.0 — это убирает писклявые женские обертоны 
+            // и делает голос похожим на нейтрального робота-паренька
+            boyVoiceConfig = { voice: ruVoices[0], pitch: 0.92 };
+        }
+    };
+
+    window.speechSynthesis.onvoiceschanged = update;
+    update();
+}
+initVoices();
+
+// =========================================
+// ОЗВУЧКА С ТОЧНЫМИ УДАРЕНИЯМИ (Ами́р, Но́ва)
+// =========================================
 function speakRobot(text, onEnd) {
     const bubble = document.querySelector('.dialog-bubble');
     const bipRobot = $('bipRobot');
+    
+    // Очищаем текст для экрана
     let clean = String(text || '')
         .replace(/\*[^*]+\*/g, '')
         .replace(/[_#`]+/g, '')
         .replace(/\s+/g, ' ')
         .trim();
-    clean = clean.replace(/Но́ва/g, 'Нова');
+        
     if (clean) clean = clean.charAt(0).toUpperCase() + clean.slice(1);
-    let spoken = clean.replace(/Нова/gi, 'Но́ва');
-    spoken = spoken
-        .replace(/печеньку/gi, 'печенюшку')
-        .replace(/печенька/gi, 'печенюшка')
-        .replace(/печеньки/gi, 'печенюшки');
     if (bubble) bubble.innerText = clean || '…';
+
     if (!('speechSynthesis' in window)) {
         if (onEnd) onEnd();
         return;
     }
     window.speechSynthesis.cancel();
+
+    // ФОНЕТИЧЕСКАЯ ПОДГОТОВКА (только для звука):
+    let spoken = clean;
+
+    // 1. Ставим ударение на И: АмИр, АмИра, АмИру
+    spoken = spoken.replace(/(^|[^\wа-яА-ЯёЁ])Амир([ауе]|ом)?([^\wа-яА-ЯёЁ]|$)/gi, '$1Амиир$2$3');
+
+    // 2. Ставим ударение на О: НОва, НОву, НОве (иначе синтезатор говорит Нова́)
+    spoken = spoken.replace(/(^|[^\wа-яА-ЯёЁ])Нов([аеуоы]|ой)?([^\wа-яА-ЯёЁ]|$)/gi, '$1Ноов$2$3');
+
+    // 3. Мягкие разговорные формы
+    spoken = spoken
+        .replace(/печеньку/gi, 'печенюшку')
+        .replace(/печенька/gi, 'печенюшка')
+        .replace(/печеньки/gi, 'печенюшки');
+
     const utter = new SpeechSynthesisUtterance(spoken);
     utter.lang = 'ru-RU';
-    utter.rate = 0.94; // Чуть медленнее для четкого восприятия речи ребенком
-    utter.pitch = 1.25;
+    utter.rate = 0.95;
+
+    // Применяем мальчишеский тембр
+    if (boyVoiceConfig.voice) {
+        utter.voice = boyVoiceConfig.voice;
+    }
+    utter.pitch = boyVoiceConfig.pitch;
 
     utter.onstart = () => {
         if (bipRobot) bipRobot.classList.add('talking');
