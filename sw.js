@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bip-nova-v5';
+const CACHE_NAME = 'bip-nova-v6';
 const PRECACHE = [
   './',
   './index.html',
