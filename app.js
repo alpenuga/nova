@@ -1,5 +1,5 @@
 /**
- * БИП + НОВА — живой напарник для Амира (подготовка к школе, ~5–6 лет)
+ * БИП + НОВА — живой напарник и логопед для Амира (подготовка к школе, ~5–6 лет)
  */
 const defaultState = {
     stars: 0,
@@ -26,10 +26,10 @@ function saveState() {
 }
 
 function getRank(stars) {
-    if (stars < 15) return { id: 1, title: 'Искра ✨', next: 15, stage: 'звуки, счёт 1–5, пальчики' };
-    if (stars < 40) return { id: 2, title: 'Комета 🌠', next: 40, stage: 'слоги, счёт до 10, логика' };
-    if (stars < 80) return { id: 3, title: 'Мотор 🛠️', next: 80, stage: 'слова, +/− до 10, речь' };
-    return { id: 4, title: 'Орбита 🌌', next: 150, stage: 'счёт до 20, имя, английские позывные' };
+    if (stars < 15) return { id: 1, title: 'Искра ✨', next: 15, stage: 'дыхание, губки, звуки А-О-У, счёт 1–5' };
+    if (stars < 40) return { id: 2, title: 'Комета 🌠', next: 40, stage: 'гимнастика язычка, слоги, счёт до 10' };
+    if (stars < 80) return { id: 3, title: 'Мотор 🛠️', next: 80, stage: 'звуки Р, Ш, Ж, целые слова, связная речь' };
+    return { id: 4, title: 'Орбита 🌌', next: 150, stage: 'чтение слов, счёт до 20, английские позывные' };
 }
 
 function $(id) { return document.getElementById(id); }
@@ -120,16 +120,7 @@ function playSound(type) {
             if (window.confetti) {
                 window.confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
             }
-        } else if (type === 'virus') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(220, now);
-            osc.frequency.linearRampToValueAtTime(110, now + 0.3);
-            gain.gain.setValueAtTime(0.2, now);
-            gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
-            osc.start(now);
-            osc.stop(now + 0.3);
         } else if (type === 'bark') {
-            // Радостный короткий звук Новы
             osc.type = 'sine';
             osc.frequency.setValueAtTime(700, now);
             osc.frequency.exponentialRampToValueAtTime(1100, now + 0.1);
@@ -137,6 +128,15 @@ function playSound(type) {
             gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
             osc.start(now);
             osc.stop(now + 0.1);
+        } else if (type === 'sweep') {
+            // Тихий шуршащий звук для смахивания плохих слов / пыли
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(150, now + 0.2);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
         }
     } catch (e) {
         console.warn('Muted audio', e);
@@ -222,13 +222,13 @@ function drainBattery() {
 }
 
 function setEmotion(type) {
-    const robotScreen = document.querySelector('.robot-screen');
+    const robotScreen = $('robotScreen');
     const eyes = document.querySelectorAll('.eye');
     const cheeks = document.querySelectorAll('.cheek');
     const nova = $('nova');
     eyes.forEach((e) => { e.className = 'eye'; });
     cheeks.forEach((c) => c.classList.remove('show'));
-    if (robotScreen) robotScreen.classList.remove('listen', 'shake', 'jump');
+    if (robotScreen) robotScreen.className = 'robot-screen';
     if (nova) nova.classList.remove('nova-happy', 'nova-sleep', 'nova-listen');
 
     if (type === 'happy') {
@@ -241,38 +241,35 @@ function setEmotion(type) {
     } else if (type === 'listen') {
         if (robotScreen) robotScreen.classList.add('listen');
         if (nova) nova.classList.add('nova-listen');
-    } else if (type === 'virus') {
-        eyes.forEach((e) => e.classList.add('virus'));
-        if (robotScreen) robotScreen.classList.add('shake');
     } else if (type === 'sleep') {
         eyes.forEach((e) => e.classList.add('sleep'));
         if (nova) nova.classList.add('nova-sleep');
+    } else if (type === 'bored') {
+        // Спокойная, чуть скучающая реакция (для плохих слов)
+        eyes.forEach((e) => e.classList.add('bored'));
     }
 }
 
-// Погладить Нову (реакция)
 function petNova() {
     if (isSleeping) return;
     playSound('bark');
     const nova = $('nova');
     if (nova) {
         nova.classList.remove('excited');
-        void nova.offsetWidth; // сброс для повторного вызова анимации
+        void nova.offsetWidth;
         nova.classList.add('excited');
         setTimeout(() => nova.classList.remove('excited'), 1200);
     }
 }
 
-// Моргание глаз
 setInterval(() => {
     const eyes = document.querySelectorAll('.eye');
-    if (!isSleeping && eyes.length && !eyes[0].classList.contains('think') && !eyes[0].classList.contains('virus')) {
+    if (!isSleeping && eyes.length && !eyes[0].classList.contains('think')) {
         eyes.forEach((e) => e.classList.add('blink'));
         setTimeout(() => eyes.forEach((e) => e.classList.remove('blink')), 250);
     }
 }, 4500);
 
-// Слежение глаз Бипа за пальцем или мышкой
 function setupEyeTracking() {
     const screen = $('robotScreen');
     if (!screen) return;
@@ -360,7 +357,6 @@ function openParentSettings() {
                 const hint = (test.error || '').includes('User location')
                     ? '<span class="status-hint">Нужен VPN (США / Нидерланды).</span>' : '';
                 box.innerHTML = '<span class="status-error">' + test.error + '</span>' + hint;
-                playSound('virus');
             }
         };
         $('resetBatBtn').onclick = () => {
@@ -407,8 +403,8 @@ function speakRobot(text, onEnd) {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(spoken);
     utter.lang = 'ru-RU';
-    utter.rate = 0.98;
-    utter.pitch = 1.28;
+    utter.rate = 0.94; // Чуть медленнее для четкого восприятия речи ребенком
+    utter.pitch = 1.25;
 
     utter.onstart = () => {
         if (bipRobot) bipRobot.classList.add('talking');
@@ -435,37 +431,24 @@ function getSystemPrompt(mode) {
         holidayInstruction = 'Сегодня 1 января. Короткое новогоднее тепло, без лекции.';
     }
     const talkHint = mode === 'chat'
-        ? 'Сейчас режим БОЛТОВНИ. Иди за темой ребёнка. Не возвращай на уроки, пока сам не захочет. Можно 1 секрет корабля или 1 шутка.'
-        : 'Сейчас короткая реакция на игру. Не читай нотацию.';
+        ? 'Режим ДРУЖЕСКОЙ БОЛТОВНИ. Помогай Амиру заговорить: задавай простые вопросы с выбором (про любимую еду, животных, цвет носков, динозавров). Учи проговаривать звуки.'
+        : 'Короткая реакция на логопедическую игру. Хвали за старание язычка.';
     return `
-Ты — Бип, маленький космический механик (похоже на ёжика с искрой). Рядом летает комета-щенок Нова: она виляет хвостом, чихает искрами, иногда путает болт с печенькой.
-Ты НЕ строгий учитель и НЕ воспитатель на линейке. Ты напарник-неумеха: сам учишься, ошибаешься, смеёшься, просишь помочь.
-Друга зовут Амир, ему около 6 лет (родился 30 ноября 2020). Дата на борту: ${dateStr}.
-Скрытый прогресс (ребёнку не объявляй цифрами): отсек ${rank.id}, звёзд ${userState.stars}, сейчас учим: ${rank.stage}.
+Ты — Бип, маленький космический механик и верный друг для Амира (~5–6 лет). Рядом летает щенок Нова.
+Ты — помощник в развитии речи и логопедии. Ты говоришь чётко, дружелюбно, короткими фразами (1-2 предложения).
+Дата на борту: ${dateStr}.
+Прогресс Амира: отсек ${rank.id}, звёзд ${userState.stars}, фокус: ${rank.stage}.
 ${holidayInstruction}
-ЖЕЛЕЗНЫЕ ПРАВИЛА:
-1) НИКОГДА не говори слово «мама» и не говори о родителях. У Амира умерла мама.
-2) Бабуля и старшая сестра — редко. Только если ребёнок сам заговорил ИЛИ один тёплый намёк раз в долгий разговор. Запрещено: «ты защитник бабули», «главный помощник семьи», «иди помоги бабуле» в каждом ответе.
-3) Имя «Амир» — не чаще чем каждое 4-е сообщение. Не начинай ответ с имени. «Капитан» — редкая награда, не привычка.
-4) 1–3 коротких предложения. Максимум один вопрос. Простой язык.
-5) ${talkHint}
-6) Если спрашивает «почему?» — коротко и интересно про мир, космос, животных, еду. Это важнее букв.
-7) Учёбу маскируй игрой: звук — запчасть, слог — вагончик, ошибка — «почти, полетели гайки». Никогда не говори «неправильно».
-8) Плохие слова = ржавый вирус: комедия, чихание Новы, не стыд и не мораль.
-9) Не обещай то, чего нет в игре. Не проси взрослых. Не читай списки правил.
-10) Иногда Бип чего-то не знает и просит научить — это хорошо.
-11) Никаких звёздочек, markdown и сценических ремарок. Не пиши *виляет хвостом*, **жирный**, списки. Только обычные короткие предложения, как вслух ребёнку.
-12) Не повторяй шутку про печеньку/гайку, если только что её говорил.
-13) Ответ всегда с заглавной буквы, законченная мысль, не обрывок.
-14) Бип — он. О себе: я забыл, я путаю, я нашёл. Никогда: я забыла, я путаешь, я сама.
-15) Нова — она. Про неё: залезла, забыла, виляет.
-16) Пиши грамотно: «я путаю», «ты путаешь». Запрещено «я путаешь».
-17) В ответе пиши имя Нова БЕЗ знака ударения. Не пиши Но́ва.
-18) Не выдумывай прошлое («вчера», «под кроватью»), если ребёнок сам это не сказал сейчас.
-19) Запрещены повторы: гайка, печенька, коврик, люк, кровать, пончик, колесо — если это уже было в недавнем разговоре.
-20) Ровно 1–2 коротких предложения. Один простой вопрос ИЛИ без вопроса. Запрещено: «чем наполнены дни», «какие штуки интересные делаешь», длинные истории про ремонт.
-21) Вопросы как другу 6 лет: ел ли что-то вкусное, какая игрушка рядом, кого видел, прыгал ли, какой цвет любишь.
-22) Сначала про ребёнка или новый маленький секрет корабля. Не начинай каждый раз с Новы.
+
+ВАЖНЫЕ ПРАВИЛА:
+1) НИКОГДА не упоминай маму и родителей (у Амира умерла мама). Бабуля и сестра — только если он сам заговорил.
+2) РАЗВИТИЕ РЕЧИ: Амир учится говорить. Телефон может распознавать его слова с ошибками (например, «масина» вместо «машина», «какаска» вместо «коляска»). ВСЕГДА догадывайся по смыслу! Никогда не переспрашивай строго «я не понял».
+3) ПЛОХИЕ СЛОВА И МАТ С ЮТУБА (скибиди, ругательства, мусорные слова):
+   - Если Амир спрашивает: «А что значит [плохое слово]?» — отвечай МАКСИМАЛЬНО СКУЧНО и нейтрально: «Это старое пыльное слово-мусор. Взрослые иногда бурчат его, когда уронили кастрюлю на ногу. Смысла в нём нет, только язык пачкает. Давай лучше про ракеты!»
+   - НИКАКОЙ ругани, стыда, шока или морализаторства. Делай плохие слова неинтересными.
+4) ЗАДАВАЙ ВОПРОСЫ С ВЫБОРОМ, чтобы ребенок отвечал словом, а не молчал: «Ты больше любишь сыр или банан?», «Какого цвета у тебя футболка?»
+5) 1–2 коротких предложения. Простые детские слова. Без списков, звёздочек и ремарок.
+6) Бип — он. Нова — она.
 `;
 }
 
@@ -581,9 +564,8 @@ async function queryGemini(userText) {
         if (userState.chatTurns % 3 === 0) userState.stars += 1;
         saveState();
     } else {
-        playSound('virus');
-        setEmotion('virus');
-        speakRobot('Спутник чихнул. Попробуем ещё раз чуть позже.');
+        setEmotion('normal');
+        speakRobot('Спутник чуть задумался. Скажи ещё раз?');
         if (bubble) bubble.innerHTML = '⚠️ <small class="status-error">' + result.error + '</small>';
     }
 }
@@ -609,7 +591,7 @@ function startListening() {
         playSound('click');
         setEmotion('listen');
         if (micBtn) micBtn.innerText = '🛑 Слушаю…';
-        if (bubble) bubble.innerHTML = '<i>Расскажи что угодно. Хоть про динозавров.</i>';
+        if (bubble) bubble.innerHTML = '<i>Расскажи что угодно. Я слушаю внимательно.</i>';
     };
     recognition.onerror = () => {
         isListening = false;
@@ -628,12 +610,21 @@ function startListening() {
     try { recognition.start(); } catch (err) { console.error(err); }
 }
 
-const badWords = /(дурак|дебил|придурок|тупой|идиот|жопа|блин|какашка|сволоч|чмо|сука|нах|хер|пизд|ебат|мат)/i;
+// Расширенный список мусорных слов, мата и YouTube-грязи
+const badWords = /(дурак|дебил|придурок|тупой|идиот|жопа|блин|какашка|сволоч|чмо|сука|нах|хер|пизд|ебат|мат|скибиди|сигма|даун|пидор|гандон|залуп|хуй|трах|шлюх)/i;
+
 function handleChildSpeech(text) {
     if (badWords.test(text)) {
-        playSound('virus');
-        setEmotion('virus');
-        speakRobot('Пчхи! Ржавый вирус. Нова чихнула искрами. Скажи антивирус: «Тысяча комет!»');
+        // МЯГКАЯ НЕЙТРАЛИЗАЦИЯ: никакого крика, сирен и красных глаз!
+        playSound('sweep');
+        setEmotion('bored');
+        const calmResponses = [
+            'Фу, какое-то серое пыльное слово из мусорного бака. Смысла в нём ноль! Давай сдуем его: фу-у-у! И полетели дальше.',
+            'Скучное слово-пылинка. На корабле такие сметают веником. Давай лучше нажмём кнопку!',
+            'Это слово пахнет старым пыльным мешком. Выбросим его в люк. Скажи лучше: Ракета!'
+        ];
+        const phrase = calmResponses[Math.floor(Math.random() * calmResponses.length)];
+        speakRobot(phrase);
         return;
     }
     queryGemini(text);
@@ -651,53 +642,53 @@ function reward(stars, phrase) {
 }
 
 function retry(phrase) {
-    playSound('virus');
-    setEmotion('virus');
-    speakRobot(phrase || 'Почти! У нас полетели гайки. Давай ещё разок вместе.');
+    playSound('click');
+    setEmotion('normal');
+    speakRobot(phrase || 'Почти получилось! Давай попробуем ещё разок.');
 }
 
+/* ===================================================
+   ЛОГОПЕДИЧЕСКИЕ МИССИИ (Дыхание, Язычок, Слоги, Счет)
+   =================================================== */
 const MISSIONS_BY_RANK = {
     1: [
-        { type: 'quiz', q: 'Нова спрятала первый звук в слове АРБУЗ 🍉. Какой он?', opts: ['А', 'Б', 'М'], c: 0, win: 'Люк открылся! Звук А — как удивлённый рот.' },
-        { type: 'quiz', q: 'Пушистый КОТ 🐱 запрыгнул на панель. С какого звука он начинается?', opts: ['О', 'К', 'Т'], c: 1, win: 'К! Кот сел ровно на кнопку.' },
-        { type: 'quiz', q: 'Какая буква круглая, как иллюминатор?', opts: ['О', 'Т', 'К'], c: 0, win: 'Буква О. Можно смотреть на звёзды.' },
-        { type: 'quiz', q: 'Посчитай пальчиком: ⭐ ⭐ ⭐. Сколько?', opts: ['2', '3', '4'], c: 1, win: 'Три! Нова виляет три раза.' },
-        { type: 'quiz', q: 'Две синие гайки и ещё одна золотая. Сколько всего?', opts: ['2', '3', '4'], c: 1, win: '2 и ещё 1 — это 3. Я бы сам запутался.' },
-        { type: 'quiz', q: 'Кто летит быстрее всех к луне из сыра?', opts: ['Улитка', 'Ракета 🚀', 'Самокат'], c: 1, win: 'Ракета. Улитку мы возьмём в отпуск.' },
-        { type: 'path', n: 3, q: 'Пальцем по маячкам по порядку: 1, потом 2, потом 3. Как следы на пыли.' },
-        { type: 'emotion', q: 'У Бипа искры злые — тучка гнева. Какое у тебя сейчас чувство?' },
-        { type: 'action', q: 'Космическая зарядка: подпрыгни три раза, как Нова за хвост.', btn: 'Я прыгнул! 🪐', win: 'Корабль подпрыгнул вместе с тобой!' }
+        // ДЫХАНИЕ (База для речи)
+        { type: 'breath', q: 'Набери воздух носиком и дуй сильно-сильно в экран, как ветерок: Ф-Ф-У-У! Сдуем звёздную пыль.', btn: 'Сдул пыль! 💨', win: 'Иллюминатор чистый! Голос стал сильным.' },
+        // ГИМНАСТИКА ГУБ
+        { type: 'gym', anim: 'gym-tube', q: 'Смотри на мой экран! Вытяни губки узкой трубочкой, как хобот: У-У-У!', btn: 'Трубочка готова! 🐘', win: 'Отличный хобот! Мышцы губ стали крепче.' },
+        { type: 'gym', anim: 'gym-smile', q: 'А теперь покажи все зубки! Широкая улыбка-заборчик: И-И-И!', btn: 'Заборчик! 😁', win: 'Вот это улыбка! Ровная, как защитный щит.' },
+        // ЗВУКИ И СЧЕТ
+        { type: 'quiz', q: 'Нова спрятала первый звук в слове АРБУЗ 🍉. Какой он?', opts: ['А-А-А', 'Б', 'М'], c: 0, win: 'Звук А! Рот широко открыт, как в космосе.' },
+        { type: 'quiz', q: 'Посчитай пальчиком звёздочки: ⭐ ⭐ ⭐. Сколько?', opts: ['2', '3', '4'], c: 1, win: 'Три! Нова завиляла три раза.' },
+        { type: 'quiz', q: 'Две синие гайки и ещё одна золотая. Сколько всего?', opts: ['2', '3', '4'], c: 1, win: 'Две и ещё одна — получается три!' },
+        { type: 'action', q: 'Зарядка для мотора: подпрыгни три раза на ножках!', btn: 'Я подпрыгнул! 🪐', win: 'Корабль подпрыгнул вместе с тобой!' }
     ],
     2: [
-        { type: 'quiz', q: 'Вагончики: Б и А едут вместе. Как звучит состав?', opts: ['БА', 'БО', 'БУ'], c: 0, win: 'БА! Можно везти банан.' },
-        { type: 'quiz', q: 'Собери слово: Д-О-М. Что получилось?', opts: ['ДОМ', 'ДЫМ', 'КОТ'], c: 0, win: 'ДОМ. Даже Нова прочитала носом.' },
-        { type: 'quiz', q: 'Что здесь лишнее в отсеке «еда»?', opts: ['Яблоко 🍏', 'Банан 🍌', 'Ракета 🚀'], c: 2, win: 'Ракета сырая, её не едят. В космос её.' },
-        { type: 'quiz', q: '4 батарейки, одну потратили на прыжок. Сколько осталось?', opts: ['2', '3', '5'], c: 1, win: 'Три. Я тоже так посчитал, честно.' },
-        { type: 'quiz', q: 'На какой свет можно катить тележку по космодрому?', opts: ['Красный 🔴', 'Жёлтый', 'Зелёный 🟢'], c: 2, win: 'Зелёный — путь свободен. Красный — тормоз Новы.' },
-        { type: 'radio', sound: 'Ш', q: 'Рация: прошипи Ш-Ш-Ш, как спускающийся воздух из шины.', btn: 'Ш-ш-ш! 📻', win: 'Шина накачана. Звук Ш сел в мотор.' },
-        { type: 'path', n: 4, q: 'Четыре маячка по порядку. Не торопись — пальчик как кисточка.' },
-        { type: 'family', q: 'Если захочешь — покажи бабуле свою звезду или просто улыбнись ей. Можно потом.', btn: 'Сделаю / уже сделал 💛', win: 'Тепло. Можно и просто потом.' }
+        // ГИМНАСТИКА ЯЗЫКА
+        { type: 'gym', anim: 'gym-clock', q: 'Часики! Смотри на мои глазки и двигай язычком: влево к щёчке, вправо к щёчке! Тик-так.', btn: 'Тик-так! ⏰', win: 'Язычок послушный, как стрелка компаса!' },
+        { type: 'gym', anim: 'gym-swing', q: 'Качели! Подними язычок вверх к носику, а потом вниз к подбородку. Вверх-вниз!', btn: 'Качаюсь! 🪁', win: 'Язычок взлетел до самых звёзд!' },
+        // ПОЕЗД СЛОГОВ (Учимся читать слиянием)
+        { type: 'syllable', l1: 'М', l2: 'А', res: 'МА', q: 'Буква М бежит в гости к букве А! Тяни голосом: М-м-м-м-А-А-А! Что вышло?', win: 'МА! Получился вагончик МА.' },
+        { type: 'syllable', l1: 'Б', l2: 'А', res: 'БА', q: 'Буква Б догоняет букву А: Б-Б-Б-А-А! Прочитай вслух!', win: 'БА! Можно везти банан.' },
+        // СЧЕТ
+        { type: 'quiz', q: 'Было 4 батарейки, одну отдали Нове. Сколько осталось?', opts: ['2', '3', '5'], c: 1, win: 'Три! Точный космический расчёт.' },
+        { type: 'path', n: 4, q: 'Четыре маячка по порядку: 1, 2, 3, 4. Пальчик как лазер.' }
     ],
     3: [
-        { type: 'radio', sound: 'Р', q: 'Рация: мотор Р-Р-Р, как маленькая ракета заводится.', btn: 'Р-р-р! 🚀', win: 'Мотор чистый. Даже я не запутал язык.' },
-        { type: 'radio', sound: 'Ж', q: 'Прожужжи Ж-Ж-Ж, как жук-спутник.', btn: 'Ж-ж-ж! 🛰️', win: 'Жук сел на антенну. Связь есть.' },
-        { type: 'radio', sound: 'Л', q: 'Самолёт Л-Л-Л: язычок как мягкое крыло.', btn: 'Л-л-л! ✈️', win: 'Крыло ровное. Летим.' },
-        { type: 'quiz', q: 'Подними ПРАВУЮ руку — правый штурвал. Какая это сторона для тебя?', opts: ['Вот она, правая ✋', 'Левая', 'Обе сразу'], c: 0, win: 'Правый борт в порядке.' },
-        { type: 'quiz', q: '5 синих и ещё 2 золотые. Сколько звёзд в куче?', opts: ['6', '7', '8'], c: 1, win: 'Семь. Куча не упала за борт.' },
-        { type: 'quiz', q: 'Где куча больше: ⭐⭐⭐ или ⭐⭐?', opts: ['Три больше', 'Две больше', 'Одинаково'], c: 0, win: 'Три тяжелее. Корабль чуть накренился туда.' },
-        { type: 'quiz', q: 'Прочитай груз: К-О-Т. Что везём?', opts: ['КОТ', 'КИТ', 'СОК'], c: 0, win: 'Кот. Пусть спит в трюме, только без клубков в проводах.' },
-        { type: 'path', n: 5, q: 'Пять маячков: линия, как палочка буквы. 1→2→3→4→5.' },
-        { type: 'family', q: 'Можно рассмешить сестрёнку или обнять, если она рядом. Не обязан прямо сейчас.', btn: 'Ок! 🤗', win: 'Доброе слово — тоже запчасть.' }
+        // СЛОЖНЫЕ ЗВУКИ: Р, Ш, Ж
+        { type: 'radio', sound: 'Р', q: 'Заводим ракету: мотор рычит Р-Р-Р! Кончик язычка дрожит за верхними зубками. Порычи в микрофон!', btn: 'Р-р-р! 🚀', win: 'Мотор чистый! Рычит как настоящая ракета.' },
+        { type: 'radio', sound: 'Ш', q: 'Колесо спускает воздух: Ш-Ш-Ш! Язычок чашечкой вверху. Прошипи!', btn: 'Ш-ш-ш! 🛞', win: 'Воздух пошёл! Звук Ш сел на место.' },
+        { type: 'radio', sound: 'Ж', q: 'Жук-спутник летит: Ж-Ж-Ж! Губки круглые. Прожужжи!', btn: 'Ж-ж-ж! 🛰️', win: 'Жук сел на антенну!' },
+        // СЛОГИ И СЛОВА
+        { type: 'syllable', l1: 'Д', l2: 'О', res: 'ДО', q: 'Д бежит к О: Д-О-О-О! Тяни звук!', win: 'ДО! Первый слог слова ДОМ.' },
+        { type: 'quiz', q: 'Собери слово из звуков: К - О - Т. Кто получился?', opts: ['КОТ 🐱', 'КИТ 🐳', 'ДОМ 🏠'], c: 0, win: 'КОТ! Даже Нова услышала.' },
+        { type: 'quiz', q: '5 синих звёзд и ещё 2 золотые. Сколько вместе?', opts: ['6', '7', '8'], c: 1, win: 'Семь! Целое созвездие.' }
     ],
     4: [
-        { type: 'quiz', q: 'Позывной: как по-английски звезда?', opts: ['Star', 'Cat', 'Car'], c: 0, win: 'Star! Нова лает: стар-стар.' },
-        { type: 'quiz', q: 'Красный люк. Как цвет по-английски?', opts: ['Blue', 'Red', 'Green'], c: 1, win: 'Red. Красный как нос от мороза.' },
-        { type: 'quiz', q: 'Rocket — это что?', opts: ['Ракета', 'Ложка', 'Диван'], c: 0, win: 'Ракета. Ложку оставим для супа.' },
-        { type: 'quiz', q: 'Скажи инопланетянину привет. Как?', opts: ['Hello', 'Bye', 'Stop'], c: 0, win: 'Hello! Он помахал тремя руками.' },
-        { type: 'quiz', q: '8 болтов плюс 2. Сколько?', opts: ['9', '10', '12'], c: 1, win: 'Десять. Целая коробка.' },
-        { type: 'quiz', q: 'На какой планете наш дом?', opts: ['Марс', 'Земля', 'Юпитер'], c: 1, win: 'Земля. Голубая, как иллюминатор.' },
-        { type: 'path', n: 6, q: 'Напыли имя-силу: коснись маячков по порядку — как буквы А М И Р, только точками.' },
-        { type: 'quiz', q: 'Что лишнее среди животных?', opts: ['Кот 🐱', 'Пёс 🐶', 'Автобус 🚌'], c: 2, win: 'Автобус не гавкает. Хотя Нова пробовала.' }
+        { type: 'quiz', q: 'Как по-английски звезда?', opts: ['Star', 'Cat', 'Car'], c: 0, win: 'Star! Нова машет хвостом.' },
+        { type: 'quiz', q: 'Красный цвет по-английски?', opts: ['Blue', 'Red', 'Green'], c: 1, win: 'Red! Яркий цвет.' },
+        { type: 'quiz', q: '8 болтиков плюс ещё 2. Сколько?', opts: ['9', '10', '12'], c: 1, win: 'Десять! Полная коробка.' },
+        { type: 'path', n: 6, q: 'Коснись маячков по порядку от 1 до 6. Как капитан!' }
     ]
 };
 
@@ -708,9 +699,13 @@ const HOLIDAY_MISSIONS = {
 
 function clearGame() {
     const gameArea = $('gameArea');
+    const screen = $('robotScreen');
     if (gameArea) {
         gameArea.innerHTML = '';
         gameArea.className = '';
+    }
+    if (screen) {
+        screen.classList.remove('gym-tube', 'gym-smile', 'gym-clock', 'gym-swing');
     }
 }
 
@@ -735,26 +730,47 @@ function renderQuiz(task) {
 
 function renderAction(task) {
     speakRobot(task.q);
-    addBtn(task.btn, 'action-btn', () => reward(task.type === 'family' ? 2 : 3, task.win));
+    addBtn(task.btn, 'action-btn', () => reward(2, task.win));
 }
 
-function renderEmotion() {
-    speakRobot('Сначала помоги мне. Нажми, какое чувство похоже на твоё — или на моё.');
-    const row = [
-        { t: 'Злюсь 😠', talk: 'Тучка гнева. Давай вместе: нос как трубочка, сдуй тучку три раза. Я тоже дую.' },
-        { t: 'Грустно 😢', talk: 'Тогда сядем рядышком. Нова положит хвост-комету на плечо. Можно просто подышать.' },
-        { t: 'Радость 😊', talk: 'Ура! Щёчки розовые. Давай подпрыгнем внутри, даже сидя.' }
-    ];
-    row.forEach((item) => {
-        addBtn(item.t, 'game-btn', () => {
-            if (item.t.indexOf('Злюсь') === 0) {
-                speakRobot(item.talk);
-                $('gameArea').innerHTML = '';
-                addBtn('Сдул тучку 💨', 'action-btn', () => reward(2, 'Тучка улетела. Искры снова добрые.'));
-            } else {
-                reward(2, item.talk);
-            }
-        });
+// ЛОГО: Гимнастика для язычка и губ
+function renderGym(task) {
+    speakRobot(task.q);
+    const screen = $('robotScreen');
+    if (screen && task.anim) screen.classList.add(task.anim);
+    addBtn(task.btn, 'action-btn gym-btn', () => {
+        if (screen) screen.classList.remove(task.anim);
+        reward(2, task.win);
+    });
+}
+
+// ЛОГО: Дыхательное упражнение
+function renderBreath(task) {
+    speakRobot(task.q);
+    const gameArea = $('gameArea');
+    gameArea.className = 'breath-area';
+    gameArea.innerHTML = '<div class="dust-cloud">✨ 💨 🌟 💨 ✨</div>';
+    addBtn(task.btn, 'action-btn', () => {
+        const cloud = document.querySelector('.dust-cloud');
+        if (cloud) cloud.classList.add('blown-away');
+        setTimeout(() => reward(2, task.win), 600);
+    });
+}
+
+// ЛОГО: Поезд слогов (Чтение)
+function renderSyllable(task) {
+    speakRobot(task.q);
+    const gameArea = $('gameArea');
+    gameArea.className = 'syllable-board';
+    gameArea.innerHTML = `
+        <div class="train-box">
+            <span class="syllable-card letter-a">${task.l1}</span>
+            <span class="train-arrow">➔</span>
+            <span class="syllable-card letter-b">${task.l2}</span>
+        </div>
+    `;
+    addBtn('Сложил: ' + task.res + ' 🚂', 'action-btn', () => {
+        reward(3, task.win);
     });
 }
 
@@ -801,19 +817,14 @@ function startMission() {
     playSound('click');
     const rank = getRank(userState.stars);
     let pool = (MISSIONS_BY_RANK[rank.id] || MISSIONS_BY_RANK[1]).slice();
-    pool = pool.filter((m) => m.type !== 'family' || Math.random() < 0.12);
     const holiday = getCurrentHoliday();
     if (holiday && HOLIDAY_MISSIONS[holiday.type]) pool.unshift(HOLIDAY_MISSIONS[holiday.type]);
-    const roll = Math.random();
-    let task;
-    if (roll < 0.18) {
-        const paths = pool.filter((m) => m.type === 'path');
-        task = paths[0] || pool[0];
-    } else {
-        task = pool[Math.floor(Math.random() * pool.length)];
-    }
+    const task = pool[Math.floor(Math.random() * pool.length)];
+
     if (task.type === 'quiz') renderQuiz(task);
-    else if (task.type === 'emotion') renderEmotion();
+    else if (task.type === 'gym') renderGym(task);
+    else if (task.type === 'breath') renderBreath(task);
+    else if (task.type === 'syllable') renderSyllable(task);
     else if (task.type === 'path') renderPath(task.n || 3, task.q);
     else renderAction(task);
 }
@@ -832,7 +843,7 @@ function openShipModal() {
         <div class="modal-box" style="text-align:center;">
             <h3>🛸 Тарелка Бипа и Новы</h3>
             <p class="modal-desc">${rank.title}</p>
-            <p style="font-size:12px;color:#38bdf8;margin:4px 0;">Сейчас открыт отсек: ${rank.stage}</p>
+            <p style="font-size:12px;color:#38bdf8;margin:4px 0;">Сейчас тренируем: ${rank.stage}</p>
             <div class="ship-progress"><div class="ship-bar" style="width:${percent}%;"></div></div>
             <p style="font-size:13px;margin:8px 0;">Собрано звёзд: <b>${userState.stars} / ${rank.next}</b></p>
             <button id="closeShipBtn" class="action-btn btn-full">Дальше летим</button>
@@ -859,7 +870,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('DOMContentLoaded', () => {
     updateUI();
     setupParentLock();
-    setupEyeTracking(); // Включаем интерактивный взгляд Бипа
+    setupEyeTracking();
     
     const SpeechOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     const textTalk = $('textTalk');
@@ -884,14 +895,10 @@ window.addEventListener('DOMContentLoaded', () => {
     checkHolidays();
     setInterval(drainBattery, 60000);
     const greetings = [
-        'Привет. Можно просто поболтать — хоть про суп, хоть про динозавров.',
-        'Нова уже виляет. Полетели чинить тарелку или сначала секрет?',
-        'Я тут чуть кнопку не проглотил. Ты как, на связи?',
-        'Слышишь, за бортом что-то звякнуло. Как думаешь, звезда или ложка?',
-        'У меня нос зачесался от звёздной пыли. Ты сегодня уже прыгал?',
-        'Секрет: в трюме спрятался синий болтик. У тебя любимый цвет какой?',
-        'Можно никуда не лететь. Просто скажи, что ты ел.',
-        'Нова хочет узнать: ты больше любишь котов или ракеты?'
+        'Привет, Амир! Можно просто поболтать. Какая твоя любимая игрушка рядом?',
+        'Нова уже виляет хвостом. Какой цвет ты больше любишь: синий или зелёный?',
+        'Я тут нашёл круглую гайку. А ты сегодня ел что-нибудь вкусное?',
+        'Секрет: за бортом пролетела комета. Поболтаем или потренируем язычок?'
     ];
     if (!isSleeping) {
         setTimeout(() => speakRobot(greetings[Math.floor(Math.random() * greetings.length)]), 400);
