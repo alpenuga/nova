@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon.svg">
   <meta name="theme-color" content="#0f172a">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=4">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,26 +24,51 @@
     <div id="settingsBtn" title="Настройки">⚙️</div>
   </div>
 
+  <!-- ОБНОВЛЕННАЯ СЦЕНА С БИПОМ И НОВОЙ -->
   <div class="hero-wrap">
-    <div class="nova" id="nova" title="Нова" aria-hidden="true">
-    <span class="nova-face">🐕</span>
-    <span class="nova-tail">✨</span>
+    
+    <!-- Парящий робот БИП -->
+    <div class="bip-robot" id="bipRobot">
+      <div class="robot-head">
+        <div class="robot-screen" id="robotScreen">
+          <div class="cheek left"></div>
+          <div class="eye" id="eyeLeft"></div>
+          <div class="eye" id="eyeRight"></div>
+          <div class="cheek right"></div>
+        </div>
+      </div>
+      <div class="robot-body"></div>
+      <div class="robot-shadow"></div>
     </div>
-    <div class="robot-screen" id="robotScreen">
-      <div class="cheek left"></div>
-      <div class="eye" id="eyeLeft"></div>
-      <div class="eye" id="eyeRight"></div>
-      <div class="cheek right"></div>
+
+    <!-- Живой робо-щенок НОВА -->
+    <div class="nova-pup" id="nova" title="Погладь Нову!" onclick="petNova()">
+      <div class="pup-ear left"></div>
+      <div class="pup-ear right"></div>
+      <div class="pup-body-wrapper">
+        <div class="pup-head">
+          <div class="pup-eye left"></div>
+          <div class="pup-eye right"></div>
+          <div class="pup-snout">
+            <div class="pup-nose"></div>
+          </div>
+        </div>
+        <div class="pup-torso"></div>
+        <div class="pup-paw left"></div>
+        <div class="pup-paw right"></div>
+        <div class="pup-tail"></div>
+      </div>
     </div>
+
   </div>
 
   <div class="dialog-bubble" id="robotText">Привет! Я Бип, это Нова — комета-щенок. Можно просто поболтать или полететь чинить корабль.</div>
   <div id="gameArea"></div>
-
+  
   <div class="btn-grid">
     <button class="main-btn btn-adventure" id="adventureBtn">🚀 Полетели</button>
     <button class="main-btn btn-mic" id="talkBtn">🎤 Поболтать</button>
- <div id="textTalk" class="text-talk" hidden>
+    <div id="textTalk" class="text-talk" hidden>
       <input id="talkInput" type="text" maxlength="200" placeholder="Напиши Бипу…" enterkeyhint="send" autocomplete="off">
       <button type="button" id="talkSend" class="action-btn">➤</button>
     </div>
@@ -63,6 +88,6 @@
       navigator.serviceWorker.register('./sw.js');
     }
   </script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
