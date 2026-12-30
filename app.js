@@ -923,6 +923,7 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('DOMContentLoaded', () => {
+    initVoices();
     updateUI();
     setupParentLock();
     setupEyeTracking();
