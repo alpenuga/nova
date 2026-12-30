@@ -18,149 +18,379 @@ body {
 .top-bar {
   width: 100%; max-width: 400px;
   display: flex; justify-content: space-between; align-items: center;
-  padding: 5px 0;
+  padding: 4px 0;
 }
 .badge {
   background: #1e293b; border: 1px solid #334155;
-  padding: 6px 12px; border-radius: 20px;
-  font-size: 14px; font-weight: bold; color: #38bdf8;
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 13px; font-weight: bold; color: #38bdf8;
   cursor: pointer;
 }
 .battery-badge { color: #10b981; }
 #settingsBtn {
   font-size: 20px; opacity: 0.3; cursor: pointer; padding: 5px;
 }
+
+/* =========================================
+   СЦЕНА: БИП + НОВА
+   ========================================= */
 .hero-wrap {
   position: relative;
-  width: min(240px, 70vw);
-  display: flex; justify-content: center; align-items: center;
+  width: 100%;
+  max-width: 320px;
+  height: 145px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
   flex-shrink: 0;
 }
-.nova {
-  position: absolute; right: -10px; top: -22px;
-  display: flex; align-items: flex-end; gap: 0;
-  animation: novaFloat 3s ease-in-out infinite;
+
+/* --- РОБОТ БИП --- */
+.bip-robot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: bipFloat 3.5s ease-in-out infinite;
+  z-index: 5;
+}
+
+/* Каплевидная голова */
+.robot-head {
+  width: 125px;
+  height: 90px;
+  background: linear-gradient(145deg, #ffffff, #cbd5e1);
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: inset -4px -4px 10px rgba(0,0,0,0.1), 0 8px 16px rgba(0,0,0,0.3);
   z-index: 2;
+  transition: transform 0.3s ease;
 }
-.nova-face {
-  font-size: 30px;
-  filter: drop-shadow(0 0 10px #f59e0b);
-}
-.nova-tail {
-  font-size: 16px;
-  margin-left: -6px;
-  margin-bottom: 10px;
-  filter: drop-shadow(0 0 8px #fb923c);
-}
-.nova-happy { animation: novaSpin 0.6s ease-in-out 2; }
-.nova-listen { transform: rotate(-12deg) scale(1.1); }
-.nova-sleep { opacity: 0.45; animation: none; }
-@keyframes novaFloat {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(6px, -8px); }
-}
-@keyframes novaSpin {
-  50% { transform: translateY(-10px) rotate(20deg) scale(1.15); }
-}
+
+/* Визор (экран) */
 .robot-screen {
   position: relative;
-  width: min(200px, 52vw); height: min(130px, 19vh);
-  background: #000; border: 5px solid #1e293b; border-radius: 35px;
-  display: flex; justify-content: center; align-items: center; gap: 20px;
-  box-shadow: 0 0 25px rgba(14, 165, 233, 0.25), inset 0 0 15px rgba(14, 165, 233, 0.3);
-  margin-top: 12px; flex-shrink: 0;
-  animation: floatAnim 4s ease-in-out infinite;
-  transition: all 0.3s ease;
+  width: 95px;
+  height: 62px;
+  background: #090d16;
+  border-radius: 40%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  box-shadow: inset 0 0 8px rgba(0,0,0,0.9), 0 0 12px rgba(56, 189, 248, 0.2);
+  transition: all 0.25s ease;
 }
-@keyframes floatAnim {
+
+/* Глаза Бипа */
+.eye {
+  width: 18px;
+  height: 30px;
+  background: #38bdf8;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #38bdf8;
+  transition: height 0.2s ease, border-radius 0.2s ease, background 0.2s ease;
+  transform: translate(var(--eye-x, 0px), var(--eye-y, 0px));
+}
+
+.eye.happy { height: 12px; border-radius: 12px 12px 0 0; transform: translate(var(--eye-x, 0px), -4px); }
+.eye.blink { height: 3px !important; }
+.eye.think { height: 20px; border-radius: 50%; animation: scan 0.8s infinite alternate; }
+.eye.virus { background: #ef4444; box-shadow: 0 0 14px #ef4444; height: 16px; }
+.eye.sleep { height: 3px; background: #64748b; box-shadow: none; }
+
+@keyframes scan { from { transform: translateX(-5px); } to { transform: translateX(5px); } }
+
+/* Щёчки */
+.cheek {
+  position: absolute; bottom: 8px; width: 10px; height: 7px;
+  background: #f43f5e; border-radius: 50%; box-shadow: 0 0 8px #f43f5e;
+  opacity: 0; transition: opacity 0.4s ease;
+}
+.cheek.left { left: 14px; }
+.cheek.right { right: 14px; }
+.cheek.show { opacity: 0.85; }
+
+/* Каплевидное тело */
+.robot-body {
+  width: 70px;
+  height: 52px;
+  background: linear-gradient(145deg, #f8fafc, #94a3b8);
+  margin-top: -12px;
+  border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+  box-shadow: inset -4px -4px 8px rgba(0,0,0,0.15), 0 10px 15px rgba(0,0,0,0.25);
+  z-index: 1;
+}
+
+/* Тень под роботом */
+.robot-shadow {
+  width: 75px;
+  height: 10px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 50%;
+  margin-top: 10px;
+  filter: blur(4px);
+  animation: shadowScale 3.5s ease-in-out infinite;
+}
+
+/* Анимации Бипа */
+@keyframes bipFloat {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-10px); }
 }
-.robot-screen.listen { transform: rotate(6deg) scale(1.05) !important; }
+@keyframes shadowScale {
+  0%, 100% { transform: scale(1); opacity: 0.4; }
+  50% { transform: scale(0.7); opacity: 0.2; }
+}
+
+.robot-screen.listen { transform: rotate(5deg) scale(1.05); }
 .robot-screen.shake { animation: shakeAnim 0.4s ease-in-out 3; }
 @keyframes shakeAnim {
   0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-8px) rotate(-3deg); }
-  75% { transform: translateX(8px) rotate(3deg); }
+  25% { transform: translateX(-6px) rotate(-3deg); }
+  75% { transform: translateX(6px) rotate(3deg); }
 }
 .robot-screen.jump { animation: jumpAnim 0.5s ease-in-out 2; }
 @keyframes jumpAnim {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-15px) scale(1.06); }
+  50% { transform: translateY(-12px); }
 }
-.eye {
-  width: 36px; height: 56px; background: #38bdf8;
-  border-radius: 20px; box-shadow: 0 0 18px #38bdf8;
-  transition: all 0.25s ease;
+
+/* Анимация говорения (пульсация в такт речи) */
+.bip-robot.talking .robot-head {
+  animation: talkHead 0.4s infinite alternate ease-in-out;
 }
-.eye.happy { height: 20px; border-radius: 20px 20px 0 0; transform: translateY(-8px); }
-.eye.blink { height: 4px; }
-.eye.think { height: 36px; border-radius: 50%; animation: scan 1s infinite alternate; }
-@keyframes scan { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
-.eye.virus { background: #ef4444; box-shadow: 0 0 20px #ef4444; height: 24px; }
-.eye.sleep { height: 4px; background: #64748b; box-shadow: none; }
-.cheek {
-  position: absolute; bottom: 20px; width: 14px; height: 10px;
-  background: #f43f5e; border-radius: 50%; box-shadow: 0 0 12px #f43f5e;
-  opacity: 0; transition: opacity 0.4s ease;
+.bip-robot.talking .eye {
+  box-shadow: 0 0 18px #38bdf8;
 }
-.cheek.left { left: 22px; } .cheek.right { right: 22px; }
-.cheek.show { opacity: 0.85; }
+@keyframes talkHead {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.03) translateY(-2px); }
+}
+
+/* --- РОБО-ЩЕНОК НОВА --- */
+.nova-pup {
+  position: absolute;
+  right: 10px;
+  bottom: 5px;
+  width: 85px;
+  height: 80px;
+  cursor: pointer;
+  z-index: 10;
+  transition: transform 0.2s;
+}
+.nova-pup:active { transform: scale(0.92); }
+
+.pup-body-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: pupBreathe 3s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.pup-head {
+  position: absolute;
+  top: 5px;
+  left: 12px;
+  width: 48px;
+  height: 40px;
+  background: linear-gradient(145deg, #ffffff, #cbd5e1);
+  border-radius: 50% 50% 45% 45%;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+  z-index: 3;
+}
+
+.pup-snout {
+  position: absolute;
+  bottom: 3px;
+  left: 12px;
+  width: 24px;
+  height: 16px;
+  background: #ffffff;
+  border-radius: 50%;
+}
+
+.pup-nose {
+  position: absolute;
+  top: 2px;
+  left: 8px;
+  width: 8px;
+  height: 5px;
+  background: #1e293b;
+  border-radius: 3px 3px 5px 5px;
+}
+
+.pup-eye {
+  position: absolute;
+  top: 13px;
+  width: 9px;
+  height: 12px;
+  background: #00f3ff;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #00f3ff;
+  animation: pupBlink 4s infinite;
+}
+.pup-eye.left { left: 10px; }
+.pup-eye.right { right: 10px; }
+
+.pup-ear {
+  position: absolute;
+  top: 4px;
+  width: 16px;
+  height: 30px;
+  background: linear-gradient(to bottom, #e2e8f0, #94a3b8);
+  border-radius: 50% 50% 40% 40%;
+  z-index: 2;
+  transform-origin: top center;
+}
+.pup-ear.left { left: 4px; transform: rotate(18deg); animation: earTwitchL 5s infinite; }
+.pup-ear.right { left: 52px; transform: rotate(-18deg); animation: earTwitchR 6s infinite; }
+
+.pup-torso {
+  position: absolute;
+  bottom: 8px;
+  left: 22px;
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(145deg, #ffffff, #94a3b8);
+  border-radius: 40% 40% 50% 50%;
+  z-index: 2;
+}
+
+.pup-tail {
+  position: absolute;
+  bottom: 18px;
+  right: 14px;
+  width: 9px;
+  height: 20px;
+  background: #38bdf8;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #38bdf8;
+  transform-origin: bottom center;
+  transform: rotate(45deg);
+  animation: pupWag 1.2s ease-in-out infinite alternate;
+  z-index: 1;
+}
+
+.pup-paw {
+  position: absolute;
+  bottom: 5px;
+  width: 14px;
+  height: 10px;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  z-index: 3;
+}
+.pup-paw.left { left: 22px; }
+.pup-paw.right { left: 44px; }
+
+/* Анимации Новы */
+@keyframes pupBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02, 0.98); }
+}
+@keyframes pupWag {
+  0% { transform: rotate(20deg); }
+  100% { transform: rotate(60deg); }
+}
+@keyframes pupBlink {
+  0%, 48%, 52%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.1); }
+}
+@keyframes earTwitchL {
+  0%, 90%, 100% { transform: rotate(18deg); }
+  94% { transform: rotate(30deg); }
+}
+@keyframes earTwitchR {
+  0%, 85%, 100% { transform: rotate(-18deg); }
+  89% { transform: rotate(-32deg); }
+}
+
+/* Реакция Новы на клик / радость */
+.nova-pup.excited .pup-tail,
+.nova-pup.nova-happy .pup-tail {
+  animation: fastWag 0.2s infinite alternate !important;
+  background: #f59e0b;
+  box-shadow: 0 0 10px #f59e0b;
+}
+.nova-pup.excited .pup-body-wrapper,
+.nova-pup.nova-happy .pup-body-wrapper {
+  animation: pupJump 0.4s ease-out 2;
+}
+
+@keyframes fastWag {
+  0% { transform: rotate(10deg); }
+  100% { transform: rotate(75deg); }
+}
+@keyframes pupJump {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+.nova-pup.nova-listen { transform: rotate(-8deg) scale(1.05); }
+.nova-pup.nova-sleep { opacity: 0.4; }
+.nova-pup.nova-sleep .pup-eye { transform: scaleY(0.1); }
+
+/* =========================================
+   ИНТЕРФЕЙС, ДИАЛОГИ, КНОПКИ (Сохранено)
+   ========================================= */
 .dialog-bubble {
   background: #1e293b; border: 2px solid #38bdf8; border-radius: 18px;
-  padding: 10px 14px; width: 100%; max-width: 380px;
-  font-size: 16px; line-height: 1.35; text-align: center;
-  min-height: 55px; max-height: 18vh;
+  padding: 8px 14px; width: 100%; max-width: 380px;
+  font-size: 15px; line-height: 1.35; text-align: center;
+  min-height: 52px; max-height: 18vh;
   display: flex; align-items: center; justify-content: center;
   color: #f8fafc; overflow-y: auto; flex-shrink: 1;
 }
 #gameArea {
   width: 100%; max-width: 380px;
-  display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px;
-  min-height: 80px; flex-shrink: 0;
+  display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px;
+  min-height: 70px; flex-shrink: 0;
 }
 #gameArea.path-board {
   position: relative;
-  height: 160px;
-  min-height: 160px;
+  height: 150px; min-height: 150px;
   background: radial-gradient(circle at 20% 30%, #1e3a5f, #0f172a 70%);
-  border-radius: 16px;
-  border: 1px dashed #38bdf8;
+  border-radius: 16px; border: 1px dashed #38bdf8;
 }
 .beacon {
   position: absolute;
-  width: 48px; height: 48px; border-radius: 50%;
-  border: none; background: #f59e0b; color: #111; font-weight: bold; font-size: 18px;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: none; background: #f59e0b; color: #111; font-weight: bold; font-size: 17px;
   box-shadow: 0 0 12px #f59e0b; cursor: pointer;
 }
 .beacon.done { background: #10b981; box-shadow: 0 0 12px #10b981; }
 .game-btn {
-  padding: 14px 20px; font-size: 22px; font-weight: bold;
-  border-radius: 20px; border: none; background: #3b82f6; color: white;
-  box-shadow: 0 5px 0 #1d4ed8; cursor: pointer; min-width: 65px;
+  padding: 12px 18px; font-size: 20px; font-weight: bold;
+  border-radius: 18px; border: none; background: #3b82f6; color: white;
+  box-shadow: 0 4px 0 #1d4ed8; cursor: pointer; min-width: 60px;
 }
-.game-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1d4ed8; }
+.game-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1d4ed8; }
 .action-btn {
-  background: #10b981; color: white; font-size: 17px; font-weight: bold;
-  padding: 12px 24px; border-radius: 25px; border: none;
+  background: #10b981; color: white; font-size: 16px; font-weight: bold;
+  padding: 10px 22px; border-radius: 25px; border: none;
   box-shadow: 0 4px 0 #047857; cursor: pointer;
 }
 .btn-grid {
-  display: flex; flex-direction: column; gap: 10px;
-  width: 100%; max-width: 380px; margin-bottom: 5px; flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 8px;
+  width: 100%; max-width: 380px; margin-bottom: 4px; flex-shrink: 0;
 }
 .main-btn {
-  font-size: 18px; font-weight: bold; padding: 15px;
-  border-radius: 22px; border: none; color: white; cursor: pointer;
+  font-size: 17px; font-weight: bold; padding: 13px;
+  border-radius: 20px; border: none; color: white; cursor: pointer;
 }
 .main-btn:active { transform: scale(0.98); }
 .btn-adventure {
   background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-  box-shadow: 0 5px 0 #5b21b6;
+  box-shadow: 0 4px 0 #5b21b6;
 }
 .btn-mic {
   background: linear-gradient(135deg, #0284c7, #0369a1);
-  box-shadow: 0 4px 0 #075985; font-size: 16px; padding: 12px;
+  box-shadow: 0 4px 0 #075985; font-size: 15px; padding: 11px;
 }
 .modal {
   display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -217,13 +447,13 @@ body {
 .text-talk {
   width: 100%; max-width: 380px;
   display: flex; gap: 8px; align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .text-talk[hidden] { display: none !important; }
 #talkInput {
   flex: 1; min-width: 0;
-  padding: 12px 14px; border-radius: 16px;
+  padding: 11px 14px; border-radius: 16px;
   border: 1px solid #334155; background: #1e293b; color: #fff;
-  font-size: 16px; /* 16px — чтобы iPhone не зумил */
+  font-size: 16px;
 }
-#talkSend { flex-shrink: 0; padding: 12px 16px; }
+#talkSend { flex-shrink: 0; padding: 11px 15px; }
