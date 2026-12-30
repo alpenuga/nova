@@ -11,7 +11,6 @@ const defaultState = {
     sleepUntil: 0,
     chatTurns: 0
 };
-
 let userState = Object.assign({}, defaultState, JSON.parse(localStorage.getItem('bip_amir_state') || '{}'));
 let isSleeping = false;
 let sleepTick = null;
@@ -129,6 +128,15 @@ function playSound(type) {
             gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
             osc.start(now);
             osc.stop(now + 0.3);
+        } else if (type === 'bark') {
+            // Радостный короткий звук Новы
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(700, now);
+            osc.frequency.exponentialRampToValueAtTime(1100, now + 0.1);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
         }
     } catch (e) {
         console.warn('Muted audio', e);
@@ -222,6 +230,7 @@ function setEmotion(type) {
     cheeks.forEach((c) => c.classList.remove('show'));
     if (robotScreen) robotScreen.classList.remove('listen', 'shake', 'jump');
     if (nova) nova.classList.remove('nova-happy', 'nova-sleep', 'nova-listen');
+
     if (type === 'happy') {
         eyes.forEach((e) => e.classList.add('happy'));
         cheeks.forEach((c) => c.classList.add('show'));
@@ -241,6 +250,20 @@ function setEmotion(type) {
     }
 }
 
+// Погладить Нову (реакция)
+function petNova() {
+    if (isSleeping) return;
+    playSound('bark');
+    const nova = $('nova');
+    if (nova) {
+        nova.classList.remove('excited');
+        void nova.offsetWidth; // сброс для повторного вызова анимации
+        nova.classList.add('excited');
+        setTimeout(() => nova.classList.remove('excited'), 1200);
+    }
+}
+
+// Моргание глаз
 setInterval(() => {
     const eyes = document.querySelectorAll('.eye');
     if (!isSleeping && eyes.length && !eyes[0].classList.contains('think') && !eyes[0].classList.contains('virus')) {
@@ -248,6 +271,36 @@ setInterval(() => {
         setTimeout(() => eyes.forEach((e) => e.classList.remove('blink')), 250);
     }
 }, 4500);
+
+// Слежение глаз Бипа за пальцем или мышкой
+function setupEyeTracking() {
+    const screen = $('robotScreen');
+    if (!screen) return;
+    const moveHandler = (e) => {
+        if (isSleeping) return;
+        const rect = screen.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+        const deltaX = clientX - centerX;
+        const deltaY = clientY - centerY;
+        const angle = Math.atan2(deltaY, deltaX);
+        const dist = Math.min(5, Math.hypot(deltaX, deltaY) / 18);
+
+        const eyeX = (Math.cos(angle) * dist).toFixed(1) + 'px';
+        const eyeY = (Math.sin(angle) * dist).toFixed(1) + 'px';
+
+        document.querySelectorAll('.eye').forEach((eye) => {
+            eye.style.setProperty('--eye-x', eyeX);
+            eye.style.setProperty('--eye-y', eyeY);
+        });
+    };
+
+    window.addEventListener('mousemove', moveHandler);
+    window.addEventListener('touchmove', moveHandler, { passive: true });
+}
 
 function setupParentLock() {
     const target = $('settingsBtn');
@@ -333,7 +386,8 @@ function openParentSettings() {
 
 function speakRobot(text, onEnd) {
     const bubble = document.querySelector('.dialog-bubble');
-     let clean = String(text || '')
+    const bipRobot = $('bipRobot');
+    let clean = String(text || '')
         .replace(/\*[^*]+\*/g, '')
         .replace(/[_#`]+/g, '')
         .replace(/\s+/g, ' ')
@@ -355,8 +409,17 @@ function speakRobot(text, onEnd) {
     utter.lang = 'ru-RU';
     utter.rate = 0.98;
     utter.pitch = 1.28;
-    utter.onend = () => { if (!isSleeping) setEmotion('normal'); if (onEnd) onEnd(); };
-    utter.onerror = () => { if (!isSleeping) setEmotion('normal'); if (onEnd) onEnd(); };
+
+    utter.onstart = () => {
+        if (bipRobot) bipRobot.classList.add('talking');
+    };
+    const finishSpeak = () => {
+        if (bipRobot) bipRobot.classList.remove('talking');
+        if (!isSleeping) setEmotion('normal');
+        if (onEnd) onEnd();
+    };
+    utter.onend = finishSpeak;
+    utter.onerror = finishSpeak;
     window.speechSynthesis.speak(utter);
 }
 
@@ -374,14 +437,12 @@ function getSystemPrompt(mode) {
     const talkHint = mode === 'chat'
         ? 'Сейчас режим БОЛТОВНИ. Иди за темой ребёнка. Не возвращай на уроки, пока сам не захочет. Можно 1 секрет корабля или 1 шутка.'
         : 'Сейчас короткая реакция на игру. Не читай нотацию.';
-
     return `
 Ты — Бип, маленький космический механик (похоже на ёжика с искрой). Рядом летает комета-щенок Нова: она виляет хвостом, чихает искрами, иногда путает болт с печенькой.
 Ты НЕ строгий учитель и НЕ воспитатель на линейке. Ты напарник-неумеха: сам учишься, ошибаешься, смеёшься, просишь помочь.
 Друга зовут Амир, ему около 6 лет (родился 30 ноября 2020). Дата на борту: ${dateStr}.
 Скрытый прогресс (ребёнку не объявляй цифрами): отсек ${rank.id}, звёзд ${userState.stars}, сейчас учим: ${rank.stage}.
 ${holidayInstruction}
-
 ЖЕЛЕЗНЫЕ ПРАВИЛА:
 1) НИКОГДА не говори слово «мама» и не говори о родителях. У Амира умерла мама.
 2) Бабуля и старшая сестра — редко. Только если ребёнок сам заговорил ИЛИ один тёплый намёк раз в долгий разговор. Запрещено: «ты защитник бабули», «главный помощник семьи», «иди помоги бабуле» в каждом ответе.
@@ -528,16 +589,15 @@ async function queryGemini(userText) {
 }
 
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-
 function startListening() {
     if (isSleeping) return;
     const micBtn = $('talkBtn');
     const bubble = document.querySelector('.dialog-bubble');
     if (!SpeechRec) {
-    const box = $('textTalk');
-    if (box) box.hidden = false;
-    speakRobot('На этом телефоне я лучше читаю буквы. Напиши внизу — я отвечу.');
-      return;
+        const box = $('textTalk');
+        if (box) box.hidden = false;
+        speakRobot('На этом телефоне я лучше читаю буквы. Напиши внизу — я отвечу.');
+        return;
     }
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (recognition) try { recognition.abort(); } catch (e) {}
@@ -569,7 +629,6 @@ function startListening() {
 }
 
 const badWords = /(дурак|дебил|придурок|тупой|идиот|жопа|блин|какашка|сволоч|чмо|сука|нах|хер|пизд|ебат|мат)/i;
-
 function handleChildSpeech(text) {
     if (badWords.test(text)) {
         playSound('virus');
@@ -615,7 +674,7 @@ const MISSIONS_BY_RANK = {
         { type: 'quiz', q: 'Что здесь лишнее в отсеке «еда»?', opts: ['Яблоко 🍏', 'Банан 🍌', 'Ракета 🚀'], c: 2, win: 'Ракета сырая, её не едят. В космос её.' },
         { type: 'quiz', q: '4 батарейки, одну потратили на прыжок. Сколько осталось?', opts: ['2', '3', '5'], c: 1, win: 'Три. Я тоже так посчитал, честно.' },
         { type: 'quiz', q: 'На какой свет можно катить тележку по космодрому?', opts: ['Красный 🔴', 'Жёлтый', 'Зелёный 🟢'], c: 2, win: 'Зелёный — путь свободен. Красный — тормоз Новы.' },
-        { type: 'radio', sound: 'Ш', q: 'Рация: прошипи Ш-Ш-Ш, как спускающийся воздух из шины.', btn: 'Ш-ш-ш!  ras', win: 'Шина накачана. Звук Ш сел в мотор.' },
+        { type: 'radio', sound: 'Ш', q: 'Рация: прошипи Ш-Ш-Ш, как спускающийся воздух из шины.', btn: 'Ш-ш-ш! 📻', win: 'Шина накачана. Звук Ш сел в мотор.' },
         { type: 'path', n: 4, q: 'Четыре маячка по порядку. Не торопись — пальчик как кисточка.' },
         { type: 'family', q: 'Если захочешь — покажи бабуле свою звезду или просто улыбнись ей. Можно потом.', btn: 'Сделаю / уже сделал 💛', win: 'Тепло. Можно и просто потом.' }
     ],
@@ -800,12 +859,11 @@ document.addEventListener('click', (e) => {
 window.addEventListener('DOMContentLoaded', () => {
     updateUI();
     setupParentLock();
-
-    // iPhone: нет распознавания речи — показываем поле «напиши»
+    setupEyeTracking(); // Включаем интерактивный взгляд Бипа
+    
     const SpeechOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     const textTalk = $('textTalk');
     if (textTalk && !SpeechOk) textTalk.hidden = false;
-
     const sendText = () => {
         const input = $('talkInput');
         if (!input) return;
@@ -822,7 +880,6 @@ window.addEventListener('DOMContentLoaded', () => {
             if (ev.key === 'Enter') sendText();
         });
     }
-
     checkSleepOnLoad();
     checkHolidays();
     setInterval(drainBattery, 60000);
